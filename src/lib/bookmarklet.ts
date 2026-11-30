@@ -10,6 +10,8 @@ export interface Captured {
 }
 
 const KEY = 'wishlist:captured'
+/** Marca que alguém compartilhou um link que não é de uma das lojas */
+const NOTICE = 'wishlist:share-unsupported'
 
 /**
  * Roda na página da loja, no navegador da própria pessoa (as lojas bloqueiam leitura vinda de servidores).
@@ -87,11 +89,48 @@ export function bookmarkletHref(origin = window.location.origin): string {
 
 const STORES: StoreName[] = ['Amazon', 'Mercado Livre', 'Shopee', 'Magazine Luiza', 'TikTok Shop']
 
-/** Lê o produto enviado pelo botão (rota /salvar?d=...) e guarda até a pessoa estar logada */
+/** Loja pelo endereço do link */
+export function storeFromUrl(u: string): StoreName | undefined {
+  try {
+    const h = new URL(u).hostname.toLowerCase()
+    if (/(^|\.)(amazon\.com\.br|amzn\.to|a\.co)$/.test(h)) return 'Amazon'
+    if (/(^|\.)(mercadoli(vre|bre)\.com(\.br)?|meli\.la|mlb\.am)$/.test(h)) return 'Mercado Livre'
+    if (/(^|\.)(shopee\.com\.br|shp\.ee)$/.test(h)) return 'Shopee'
+    if (/(^|\.)(magazineluiza\.com\.br|magalu\.com(\.br)?)$/.test(h)) return 'Magazine Luiza'
+    if (/(^|\.)tiktok\.com$/.test(h)) return 'TikTok Shop'
+  } catch {
+    /* não é um link */
+  }
+}
+
+/**
+ * Compartilhado pelo celular (PWA instalado): as lojas mandam o link em "url" ou no meio do "text",
+ * e às vezes o nome do produto junto. O preço não vem, a pessoa preenche.
+ */
+function fromShare(q: URLSearchParams): Captured | null {
+  const text = q.get('text') || ''
+  const link = [q.get('url') || '', ...(text.match(/https?:\/\/\S+/g) || [])].find((u) => storeFromUrl(u))
+  if (!link) return null
+  const store = storeFromUrl(link)!
+  const rest = (q.get('title') || text.replace(/https?:\/\/\S+/g, ''))
+    .replace(/\s+/g, ' ')
+    .replace(/^(confira|olha|veja)( (esse|este|isso))?( produto)?( (no|na|do|da) [\w ]+)?[:!]?\s*/i, '')
+    .replace(/\s*[|\-–]\s*(amazon|mercado livre|shopee|magazine luiza|magalu|tiktok).*$/i, '')
+    .trim()
+  return { store, url: link.slice(0, 1000), name: rest ? rest.slice(0, 200) : undefined }
+}
+
+/** Lê o produto enviado pelo botão (/salvar?d=...) ou pelo compartilhar do celular (/salvar?url=...) e guarda até a pessoa estar logada */
 export function stashCapturedFromUrl() {
   if (typeof window === 'undefined' || window.location.pathname !== '/salvar') return
-  const d = new URLSearchParams(window.location.search).get('d')
+  const q = new URLSearchParams(window.location.search)
+  const d = q.get('d')
   try {
+    if (!d) {
+      const shared = fromShare(q)
+      if (shared) sessionStorage.setItem(KEY, JSON.stringify(shared))
+      else if (q.get('url') || q.get('text')) sessionStorage.setItem(NOTICE, '1')
+    }
     if (d) {
       const raw = JSON.parse(decodeURIComponent(escape(atob(d))))
       if (STORES.includes(raw.store) && typeof raw.url === 'string' && /^https?:\/\//.test(raw.url)) {
@@ -126,4 +165,17 @@ export function clearCaptured() {
   } catch {
     /* ignora */
   }
+}
+
+/** true uma única vez, depois de compartilhar um link de fora das lojas */
+let notice: boolean | undefined
+export function takeShareNotice(): boolean {
+  if (notice !== undefined) return notice
+  try {
+    notice = sessionStorage.getItem(NOTICE) === '1'
+    sessionStorage.removeItem(NOTICE)
+  } catch {
+    notice = false
+  }
+  return notice
 }

@@ -13,6 +13,12 @@ Lista de desejos de médio e longo prazo: cada produto aparece em 3D, com o pre�
 
 As lojas bloqueiam leitura de páginas vinda de servidores (Amazon 503, Magalu 403, Mercado Livre pede verificação), então a captura roda no navegador da pessoa: um favorito (`src/lib/bookmarklet.ts`) lê nome, foto e preço da página do produto e abre `/salvar` no app. Dali o produto vira um desejo novo ou entra na comparação de um desejo que já existe. Instruções em `/botao`.
 
+## App instalável (fase 4)
+
+- `public/manifest.webmanifest`: nome, ícones (`public/icons`), atalho "Adicionar desejo" e `share_target`. No Android, o Compartilhar das lojas manda o link para `/salvar`, que identifica a loja e o nome.
+- `public/sw.js`: abre sem internet (página e arquivos do build em cache). Dados do Supabase sempre vêm da rede.
+- Botão "Instalar app" no topo quando o navegador oferece (`src/lib/install.ts`).
+
 `supabase/functions/read-product` fica para a leitura pelas APIs oficiais (Mercado Livre e Shopee), que precisam de credenciais.
 
 ## Stack
@@ -31,4 +37,4 @@ npm run dev
 1. ~~Base visual com dados de exemplo~~
 2. ~~Conta e dados~~: login com e-mail e Google, banco no Supabase, depósitos e simulação salvos
 3. Preços: busca automática em Amazon, Mercado Livre, Shopee, Magazine Luiza e TikTok Shop; modelos 3D gerados por produto
-4. PWA e vitrine: instalável, notificações, modo demonstração
+4. ~~PWA~~ e vitrine: instalável, notificações, modo demonstração

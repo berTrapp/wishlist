@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { BrowserRouter, MemoryRouter, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { AddWishDialog } from './components/AddWishDialog'
 import { Header } from './components/Header'
-import { clearCaptured, peekCaptured, type Captured } from './lib/bookmarklet'
+import { clearCaptured, peekCaptured, takeShareNotice, type Captured } from './lib/bookmarklet'
 import { supabase } from './lib/supabase'
 import { Bookmarklet } from './pages/Bookmarklet'
 import { Home } from './pages/Home'
@@ -32,7 +32,16 @@ function Shell({ email, onSignIn, onSignOut }: ShellProps) {
   const [adding, setAdding] = useState(captured !== null)
   const { mode, wishes, addWish, saveOffer, loadExamples, error, dismissError } = useWishes()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const [notice, setNotice] = useState(takeShareNotice)
   const open = () => setAdding(true)
+
+  // Atalho "Adicionar desejo" do ícone do app instalado
+  useEffect(() => {
+    if (params.get('novo') !== '1') return
+    setAdding(true)
+    setParams({}, { replace: true })
+  }, [params, setParams])
   const close = () => {
     setAdding(false)
     setCaptured(null)
@@ -43,6 +52,14 @@ function Shell({ email, onSignIn, onSignOut }: ShellProps) {
     <>
       <ScrollManager />
       <Header onAdd={open} email={email} onSignIn={onSignIn} onSignOut={onSignOut} />
+      {notice && (
+        <div className="toast" role="status">
+          <span>Esse link não é de uma das lojas da WishList (Amazon, Mercado Livre, Shopee, Magalu ou TikTok Shop).</span>
+          <button className="icon-btn" onClick={() => setNotice(false)} aria-label="Fechar aviso">
+            ×
+          </button>
+        </div>
+      )}
       {error && (
         <div className="toast" role="alert">
           <span>{error}</span>
