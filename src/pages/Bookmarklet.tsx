@@ -42,6 +42,11 @@ export function Bookmarklet() {
         </section>
         <section className="panel">
           <h2>No celular</h2>
+          <p>
+            <b>Android:</b> instale a WishList (menu do Chrome → Instalar app). Depois, no app ou site da loja, toque em <b>Compartilhar</b> e escolha{' '}
+            <b>WishList</b>. O nome e a loja vêm junto; o preço você confere e preenche.
+          </p>
+          <p className="muted small">No iPhone o compartilhar ainda não chega em apps da web, então use o favorito:</p>
           <ol className="bm__steps">
             <li>Copie o código do botão.</li>
             <li>Salve qualquer página nos favoritos, edite o favorito e cole o código no lugar do endereço. Dê o nome de Salvar.</li>

@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router'
+import { useInstall } from '../lib/install'
 import { Logo } from './Logo'
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function Header({ onAdd, email, onSignIn, onSignOut }: Props) {
+  const install = useInstall()
   return (
     <>
       <header className="topbar">
@@ -25,6 +27,11 @@ export function Header({ onAdd, email, onSignIn, onSignOut }: Props) {
             <NavLink to="/botao">Botão Salvar</NavLink>
           </nav>
           <div className="topbar__actions">
+            {install && (
+              <button className="btn btn--data topbar__install" onClick={install}>
+                Instalar app
+              </button>
+            )}
             <button className="btn btn--accent topbar__add" onClick={onAdd}>
               <span aria-hidden="true">+</span> Adicionar desejo
             </button>

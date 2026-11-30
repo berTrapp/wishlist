@@ -96,7 +96,7 @@ export function AddWishDialog({ open, onClose, captured, wishes, onSubmit, onSub
             <div>
               <span className="chip chip--data">{captured.store}</span>
               <p className="captured__name">{captured.name || 'Produto sem nome'}</p>
-              <b className="num">{captured.price ? brl2.format(captured.price) : 'Preço não encontrado, preencha abaixo'}</b>
+              {captured.price ? <b className="num">{brl2.format(captured.price)}</b> : <span className="muted small">Confira o preço na loja e preencha abaixo</span>}
             </div>
           </div>
         ) : (
