@@ -1,40 +1,91 @@
-# WishList
+<p align="center">
+  <img src="public/icons/icon-192.png" width="88" alt="" />
+</p>
 
-Lista de desejos de médio e longo prazo: cada produto aparece em 3D, com o preço comparado entre lojas, as opções de pagamento e quanto ele pesa na sua sobra do mês.
+<h1 align="center">WishList</h1>
 
-## O que já existe (fase 1)
+<p align="center">
+  Lista de desejos que mostra <b>quando</b> cada produto cabe no seu bolso.<br />
+  O produto aparece em 3D no topo do gráfico do preço, comparado entre lojas, com as formas de pagamento e o peso na sua sobra do mês.
+</p>
 
-- **Tela inicial:** linha do tempo em montanhas (cada pico é um produto 3D, na data em que dá para comprar), sobra do mês editável com rosca de reservas, próxima conquista, filtros, cards e alertas de queda de preço.
-- **Página do item:** caminho até o produto (depósitos reais + meses simulados, com o 3D no pico), simulador, preço por loja, formas de pagamento com % da sobra, histórico de preço e depósitos.
-- **Novo desejo:** formulário manual que já abre a simulação; o modelo 3D entra numa fila e aparece quando fica pronto.
-- Dados de exemplo salvos no navegador (`src/data/sample.ts`).
+<p align="center">
+  <a href="https://wishlist-two-sigma.vercel.app/demo"><b>Ver a demonstração</b></a>
+  ·
+  <a href="https://wishlist-two-sigma.vercel.app">Abrir o app</a>
+</p>
 
-## Botão "Salvar na WishList" (fase 3)
+![Tela inicial da WishList](docs/telas/inicio-desktop.png)
 
-As lojas bloqueiam leitura de páginas vinda de servidores (Amazon 503, Magalu 403, Mercado Livre pede verificação), então a captura roda no navegador da pessoa: um favorito (`src/lib/bookmarklet.ts`) lê nome, foto e preço da página do produto e abre `/salvar` no app. Dali o produto vira um desejo novo ou entra na comparação de um desejo que já existe. Instruções em `/botao`.
+## O que ela faz
 
-## App instalável (fase 4)
+- **Linha do tempo em montanhas.** Cada pico é um desejo em 3D, posicionado no mês em que dá para comprar. A altura do pico é o preço.
+- **Caminho até o produto.** Colunas com o dinheiro já guardado e os meses simulados sobem até o preço, e o produto fica girando no topo.
+- **Sobra do mês.** Você informa quanto sobra por mês e quanto quer guardar para cada desejo. O app calcula a data, o peso de cada compra e a próxima conquista.
+- **Preços entre lojas.** Amazon, Mercado Livre, Shopee, Magazine Luiza e TikTok Shop, com total no Pix e frete, parcelas sem juros, 12x com juros e quanto cada parcela pesa na sobra.
+- **Botão "Salvar na WishList".** Um favorito lê nome, foto e preço da página da loja e manda para a lista. No Android, o Compartilhar das lojas também funciona.
+- **Simulador.** Mude a porcentagem guardada e veja a data andar. Também mostra o cenário com uma promoção de 10%.
+- **Conta e vários aparelhos.** Login por email ou Google, com cada pessoa vendo só os próprios dados.
+- **App instalável.** Ícone na tela inicial, abre sem internet e tem atalho para adicionar um desejo.
 
-- `public/manifest.webmanifest`: nome, ícones (`public/icons`), atalho "Adicionar desejo" e `share_target`. No Android, o Compartilhar das lojas manda o link para `/salvar`, que identifica a loja e o nome.
-- `public/sw.js`: abre sem internet (página e arquivos do build em cache). Dados do Supabase sempre vêm da rede.
-- Botão "Instalar app" no topo quando o navegador oferece (`src/lib/install.ts`).
+<table>
+  <tr>
+    <td width="50%"><img src="docs/telas/item-desktop.png" alt="Página de um desejo" /></td>
+    <td width="50%"><img src="docs/telas/botao-salvar.png" alt="Página do botão Salvar na WishList" /></td>
+  </tr>
+</table>
 
-`supabase/functions/read-product` fica para a leitura pelas APIs oficiais (Mercado Livre e Shopee), que precisam de credenciais.
+<p align="center">
+  <img src="docs/telas/inicio-celular.png" width="260" alt="Tela inicial no celular" />
+  &nbsp;&nbsp;
+  <img src="docs/telas/item-celular.png" width="260" alt="Página do desejo no celular" />
+</p>
 
-## Stack
+## Como é feita
 
-React 19 + TypeScript + Vite, React Three Fiber (Three.js), React Router. Supabase (Auth, Postgres com RLS, Edge Functions).
+| Parte | Tecnologia |
+| --- | --- |
+| Interface | React 19, TypeScript, Vite, React Router |
+| 3D | Three.js com React Three Fiber (modelos procedurais por tipo de produto) |
+| Conta e dados | Supabase: Auth (email e Google), Postgres com RLS, Edge Functions |
+| App | PWA com manifesto, service worker e `share_target` |
+| Hospedagem | Vercel |
+
+```
+src/
+  pages/        Home, Item, Login, Botão Salvar, Privacidade e Termos
+  components/   linha do tempo, resumo do mês, gráficos, diálogo de novo desejo
+  three/        cena 3D e formas dos produtos
+  state/        WishStore (modo demonstração no navegador ou modo nuvem no Supabase) e sessão
+  lib/          contas de juros, parcelas e prazos, favorito, instalação
+supabase/
+  migrations/   tabelas, regras de acesso por usuário e gatilho de perfil
+  functions/    read-product (leitura de produto pelas APIs das lojas)
+public/
+  manifest.webmanifest, sw.js, ícones e imagem de prévia
+```
+
+### Decisões que valem contar
+
+- **Por que um favorito em vez de raspar as lojas.** Testei ler as páginas a partir do servidor: a Amazon respondeu 503, o Magalu 403 e o Mercado Livre pediu verificação de conta. No navegador da pessoa as lojas não bloqueiam, então a captura acontece ali (`src/lib/bookmarklet.ts`) e só o resultado vai para o app.
+- **Dois modos com a mesma interface.** O `WishStore` funciona igual com dados de exemplo no navegador (a demonstração, sem conta) e com o Supabase. A vitrine nunca depende de login.
+- **Segurança no banco.** Todas as tabelas têm RLS com `(select auth.uid())`, e as tabelas filhas conferem que o desejo pertence ao mesmo usuário.
 
 ## Rodando
 
 ```bash
 npm install
+cp .env.example .env.local   # URL e chave publicável do Supabase; sem elas, abre só a demonstração
 npm run dev
 ```
 
-## Próximas fases
+As migrações estão em `supabase/migrations` e podem ser aplicadas com a CLI do Supabase (`supabase db push`).
 
-1. ~~Base visual com dados de exemplo~~
-2. ~~Conta e dados~~: login com e-mail e Google, banco no Supabase, depósitos e simulação salvos
-3. Preços: busca automática em Amazon, Mercado Livre, Shopee, Magazine Luiza e TikTok Shop; modelos 3D gerados por produto
-4. ~~PWA~~ e vitrine: instalável, notificações, modo demonstração
+## Próximos passos
+
+- Atualização diária dos preços pelas APIs oficiais (Mercado Livre e Shopee) e alertas de queda.
+- Modelos 3D gerados a partir da foto do produto (TRELLIS).
+
+---
+
+[Política de privacidade](https://wishlist-two-sigma.vercel.app/privacidade) · [Termos de uso](https://wishlist-two-sigma.vercel.app/termos)
