@@ -24,6 +24,7 @@ interface WishRow {
   shape: Shape
   image_url: string | null
   model_status: ModelStatus
+  model_url: string | null
   reserve_pct: number
   created_at: string
   offers: OfferRow[]
@@ -57,6 +58,7 @@ function toWish(r: WishRow): Wish {
     shape: r.shape,
     imageUrl: r.image_url ?? undefined,
     modelStatus: r.model_status,
+    modelUrl: r.model_url ?? undefined,
     reservePct: r.reserve_pct,
     createdAt: r.created_at.slice(0, 10),
     offers: r.offers.map(toOffer),
@@ -72,7 +74,7 @@ export async function fetchAll(db: SupabaseClient, userId: string): Promise<{ pr
     db
       .from('wishes')
       .select(
-        'id, name, short, category, priority, notes, shape, image_url, model_status, reserve_pct, created_at, offers(id, store, url, card, pix, shipping, interest_free_installments, updated_at, price_history(price, recorded_at)), deposits(id, amount, deposited_at, note)',
+        'id, name, short, category, priority, notes, shape, image_url, model_status, model_url, reserve_pct, created_at, offers(id, store, url, card, pix, shipping, interest_free_installments, updated_at, price_history(price, recorded_at)), deposits(id, amount, deposited_at, note)',
       )
       .eq('status', 'active')
       .order('created_at'),
@@ -95,9 +97,11 @@ export async function saveReserve(db: SupabaseClient, wishId: string, pct: numbe
   if (error) throw error
 }
 
-export async function saveModelStatus(db: SupabaseClient, wishIds: string[], status: ModelStatus) {
-  const { error } = await db.from('wishes').update({ model_status: status }).in('id', wishIds)
+/** Situação dos modelos 3D que estão sendo gerados (a geração roda no GitHub Actions) */
+export async function fetchModels(db: SupabaseClient, wishIds: string[]): Promise<{ id: string; modelStatus: ModelStatus; modelUrl?: string }[]> {
+  const { data, error } = await db.from('wishes').select('id, model_status, model_url').in('id', wishIds)
   if (error) throw error
+  return data.map((r) => ({ id: r.id as string, modelStatus: r.model_status as ModelStatus, modelUrl: (r.model_url as string | null) ?? undefined }))
 }
 
 export async function insertDeposit(db: SupabaseClient, wishId: string, amount: number): Promise<Deposit> {
@@ -119,6 +123,7 @@ export async function insertWish(db: SupabaseClient, w: Omit<Wish, 'id' | 'creat
       shape: w.shape,
       image_url: w.imageUrl ?? null,
       model_status: w.modelStatus,
+      model_url: w.modelUrl ?? null,
       reserve_pct: w.reservePct,
     })
     .select('id')

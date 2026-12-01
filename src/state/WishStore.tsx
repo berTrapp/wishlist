@@ -8,9 +8,11 @@ import { supabase } from '../lib/supabase'
 // - demo: dados de exemplo salvos só no navegador (vitrine do portfólio, sem conta);
 // - cloud: dados do usuário logado no Supabase.
 
-const KEY = 'wishlist:v1'
-/** Tempo simulado de geração do modelo 3D (a geração real entra na fase 3) */
+const KEY = 'wishlist:v2'
+/** Demo: tempo simulado de geração do modelo 3D */
 const MODEL_GEN_MS = 9000
+/** Nuvem: de quanto em quanto tempo olha se os modelos na fila ficaram prontos */
+const MODEL_POLL_MS = 30000
 
 export type Mode = 'demo' | 'cloud'
 
@@ -72,7 +74,7 @@ function newWishFrom(n: NewWish): Omit<Wish, 'id' | 'createdAt'> {
     notes: '',
     shape: guessShape(n.category, n.name),
     imageUrl: n.imageUrl,
-    modelStatus: 'queued',
+    modelStatus: n.imageUrl ? 'queued' : 'ready',
     reservePct: 20,
     deposits: [],
     offers: [{ store: n.store, url: n.url ?? '', card: n.price, pix: n.price, shipping: 0, interestFreeInstallments: 1, updatedAt: today, history: [n.price] }],
@@ -114,7 +116,9 @@ export function WishProvider({ mode, userId, children }: { mode: Mode; userId?: 
     }
   }, [state, mode])
 
-  // Simula a fila de geração de modelos 3D em segundo plano
+  // Modelos 3D em segundo plano.
+  // Nuvem: a geração real roda fora do app (GitHub Actions); aqui só acompanha a fila.
+  // Demo: simula a fila, e o item fica com o modelo de exemplo (ou a forma desenhada).
   const pending = state.wishes
     .filter((w) => w.modelStatus === 'queued' || w.modelStatus === 'generating')
     .map((w) => w.id)
@@ -122,18 +126,35 @@ export function WishProvider({ mode, userId, children }: { mode: Mode; userId?: 
   useEffect(() => {
     if (!pending) return
     const ids = pending.split(',')
+    if (db) {
+      const timer = setInterval(async () => {
+        if (document.hidden) return
+        try {
+          const rows = await remote.fetchModels(db, ids)
+          setState((s) => ({
+            ...s,
+            wishes: s.wishes.map((w) => {
+              const r = rows.find((x) => x.id === w.id)
+              return r && (r.modelStatus !== w.modelStatus || r.modelUrl !== w.modelUrl) ? { ...w, modelStatus: r.modelStatus, modelUrl: r.modelUrl } : w
+            }),
+          }))
+        } catch {
+          /* tenta de novo na próxima volta */
+        }
+      }, MODEL_POLL_MS)
+      return () => clearInterval(timer)
+    }
     const toGen = setTimeout(() => {
       setState((s) => ({ ...s, wishes: s.wishes.map((w) => (ids.includes(w.id) && w.modelStatus === 'queued' ? { ...w, modelStatus: 'generating' } : w)) }))
     }, 1200)
     const toReady = setTimeout(() => {
       setState((s) => ({ ...s, wishes: s.wishes.map((w) => (ids.includes(w.id) ? { ...w, modelStatus: 'ready' } : w)) }))
-      if (db) remote.saveModelStatus(db, ids, 'ready').catch(fail)
     }, MODEL_GEN_MS)
     return () => {
       clearTimeout(toGen)
       clearTimeout(toReady)
     }
-  }, [pending, db, fail])
+  }, [pending, db])
 
   // A sobra é digitada; grava no banco só depois de uma pausa
   const surplusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)

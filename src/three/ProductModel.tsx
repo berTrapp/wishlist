@@ -1,13 +1,16 @@
 import { Canvas, useFrame } from '@react-three/fiber'
-import { useRef, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import type { Group } from 'three'
 import type { ModelStatus, Shape } from '../data/types'
 import { prefersReducedMotion } from '../lib/hooks'
+import { GlbModel, ModelBoundary } from './GlbModel'
 import { ShapeMesh } from './shapes'
 
 interface Props {
   shape: Shape
   status: ModelStatus
+  /** Modelo gerado da foto; sem ele (ou se não carregar), aparece a forma desenhada */
+  modelUrl?: string
   /** Gira sozinho; quando falso, gira só com hover */
   spin?: 'always' | 'hover'
   hovered?: boolean
@@ -16,7 +19,7 @@ interface Props {
   label?: string
 }
 
-function Spinner({ shape, spin, hovered, draggable }: Pick<Props, 'shape' | 'spin' | 'hovered' | 'draggable'>) {
+function Spinner({ shape, modelUrl, spin, hovered, draggable }: Pick<Props, 'shape' | 'modelUrl' | 'spin' | 'hovered' | 'draggable'>) {
   const g = useRef<Group>(null)
   const pop = useRef(prefersReducedMotion() ? 1 : 0)
   const drag = useRef<{ x: number; y: number } | null>(null)
@@ -61,7 +64,15 @@ function Spinner({ shape, spin, hovered, draggable }: Pick<Props, 'shape' | 'spi
 
   return (
     <group ref={g} {...handlers}>
-      <ShapeMesh shape={shape} />
+      {modelUrl ? (
+        <ModelBoundary fallback={<ShapeMesh shape={shape} />}>
+          <Suspense fallback={null}>
+            <GlbModel url={modelUrl} />
+          </Suspense>
+        </ModelBoundary>
+      ) : (
+        <ShapeMesh shape={shape} />
+      )}
       {draggable && (
         <mesh visible={false}>
           <sphereGeometry args={[2.2, 8, 8]} />
@@ -71,11 +82,12 @@ function Spinner({ shape, spin, hovered, draggable }: Pick<Props, 'shape' | 'spi
   )
 }
 
-export function ProductModel({ shape, status, spin = 'always', hovered, draggable, className, label }: Props) {
+export function ProductModel({ shape, status, modelUrl, spin = 'always', hovered, draggable, className, label }: Props) {
   const [failed, setFailed] = useState(false)
 
-  if (status !== 'ready' || failed) {
-    const text = status === 'queued' ? 'Na fila do 3D' : status === 'generating' ? 'Gerando modelo 3D' : 'Modelo indisponível'
+  // Falha na geração: fica a forma desenhada. Falha do WebGL: só o aviso.
+  if (status === 'queued' || status === 'generating' || failed) {
+    const text = failed ? 'Modelo indisponível' : status === 'queued' ? 'Na fila do 3D' : 'Gerando modelo 3D'
     return (
       <div className={`model-pending ${className ?? ''}`} role="img" aria-label={text}>
         <span className="model-pending__orb" aria-hidden="true" />
@@ -96,7 +108,7 @@ export function ProductModel({ shape, status, spin = 'always', hovered, draggabl
         <directionalLight position={[3, 4, 5]} intensity={1.6} />
         <directionalLight position={[-4, 1, -3]} intensity={2.2} color="#ff6a3d" />
         <directionalLight position={[4, -2, -2]} intensity={1} color="#4fd8c4" />
-        <Spinner shape={shape} spin={spin} hovered={hovered} draggable={draggable} />
+        <Spinner shape={shape} modelUrl={modelUrl} spin={spin} hovered={hovered} draggable={draggable} />
       </Canvas>
     </div>
   )

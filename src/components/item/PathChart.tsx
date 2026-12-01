@@ -110,7 +110,7 @@ export function PathChart({ wish, surplus }: { wish: Wish; surplus: number }) {
             <ellipse cx={peakX} cy={y(price) - 4} rx={Math.min(90, W * 0.14)} ry="18" fill="url(#col-glow)" />
           </svg>
           <div className="path__model" style={{ left, top: y(price) - size + 6, width: size, height: size }}>
-            <ProductModel shape={wish.shape} status={wish.modelStatus} draggable label={`Modelo 3D: ${wish.short}. Arraste para girar.`} />
+            <ProductModel shape={wish.shape} status={wish.modelStatus} modelUrl={wish.modelUrl} draggable label={`Modelo 3D: ${wish.short}. Arraste para girar.`} />
           </div>
           <span className="path__tag num" style={{ left: left - 4, top: y(price) - size * 0.45 }} hidden={left < 90}>
             {brl.format(price)}

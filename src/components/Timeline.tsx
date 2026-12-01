@@ -88,7 +88,7 @@ export function Timeline({ wishes, surplus }: { wishes: Wish[]; surplus: number 
                 aria-label={`${p.w.name}: ${brl.format(p.price)}, ${p.m === 0 ? 'pronto agora' : 'em ' + monthLabel(p.m)}`}
               >
                 <span className="timeline__model" style={{ width: model, height: model }}>
-                  <ProductModel shape={p.w.shape} status={p.w.modelStatus} spin="hover" />
+                  <ProductModel shape={p.w.shape} status={p.w.modelStatus} modelUrl={p.w.modelUrl} spin="hover" />
                 </span>
                 <span className="timeline__tag num" style={{ borderColor: colorFor(p.i) }}>
                   {brl.format(p.price)}

@@ -1,0 +1,71 @@
+# Gera os modelos 3D dos desejos a partir da foto do produto (TRELLIS no Hugging Face).
+# Detalhes em scripts/model-worker/worker.py.
+name: Modelos 3D
+
+on:
+  # O Supabase avisa quando um desejo entra na fila (precisa do token no Vault; ver README)
+  repository_dispatch:
+    types: [gerar-modelos-3d]
+  # Varredura de segurança: pega o que ficou na fila (cota esgotada, aviso perdido)
+  schedule:
+    - cron: '23,53 * * * *'
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: 'Gerar os modelos da demonstração (em vez da fila do app)'
+        type: boolean
+        default: false
+  # Mudou a lista da demonstração: gera de novo e entrega como artefato para revisar
+  push:
+    paths:
+      - scripts/model-worker/demo.json
+
+concurrency:
+  group: modelos-3d-${{ github.event_name == 'push' && 'demo' || 'fila' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      DEMO: ${{ github.event_name == 'push' || inputs.demo == true }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/model-worker/requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - run: pip install -r scripts/model-worker/requirements.txt
+
+      - name: Fila do app
+        if: env.DEMO != 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/model-worker/worker.py queue
+
+      - name: Modelos da demonstração
+        if: env.DEMO == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          MAX_PER_RUN: '10'
+        run: python scripts/model-worker/worker.py demo scripts/model-worker/demo.json demo-models
+
+      - uses: actions/upload-artifact@v4
+        if: env.DEMO == 'true' && always()
+        with:
+          name: modelos-demo
+          path: demo-models
+          if-no-files-found: ignore

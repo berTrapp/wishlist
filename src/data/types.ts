@@ -33,6 +33,8 @@ export interface Wish {
   /** Foto do produto na loja, quando veio pelo botão "Salvar na WishList" */
   imageUrl?: string
   modelStatus: ModelStatus
+  /** Modelo 3D gerado a partir da foto (.glb). Sem ele, aparece a forma desenhada da categoria. */
+  modelUrl?: string
   /** Quanto da sobra mensal vai para este item, em % */
   reservePct: number
   offers: Offer[]

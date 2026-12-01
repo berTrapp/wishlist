@@ -38,7 +38,7 @@ export function WishCard({ wish, surplus }: { wish: Wish; surplus: number }) {
       onPointerLeave={onLeave}
     >
       <div className="card__stage">
-        <ProductModel shape={wish.shape} status={wish.modelStatus} spin="hover" hovered={hover} className="card__model" />
+        <ProductModel shape={wish.shape} status={wish.modelStatus} modelUrl={wish.modelUrl} spin="hover" hovered={hover} className="card__model" />
         <span className={`chip chip--${wish.priority}`}>{PRIO[wish.priority]}</span>
         {trend <= -0.05 && <span className="chip chip--drop">{pct(trend)}</span>}
       </div>

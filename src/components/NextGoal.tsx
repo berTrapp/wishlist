@@ -18,7 +18,7 @@ export function NextGoal({ wish, surplus }: { wish: Wish | undefined; surplus: n
   const ready = m === 0
   return (
     <section className={`panel goal${ready ? ' goal--ready' : ''}`} aria-labelledby="goal-title">
-      <ProductModel shape={wish.shape} status={wish.modelStatus} className="goal__model" label={`Modelo 3D: ${wish.short}`} />
+      <ProductModel shape={wish.shape} status={wish.modelStatus} modelUrl={wish.modelUrl} className="goal__model" label={`Modelo 3D: ${wish.short}`} />
       <div className="goal__body">
         <p className="eyebrow" id="goal-title">
           Próxima conquista

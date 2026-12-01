@@ -98,7 +98,7 @@ export function Item() {
           <div>
             <p className="eyebrow">{wish.category}</p>
             <h2>{wish.name}</h2>
-            {wish.modelStatus !== 'ready' && <p className="pill-status">Modelo 3D sendo gerado. Ele aparece aqui quando ficar pronto.</p>}
+            {(wish.modelStatus === 'queued' || wish.modelStatus === 'generating') && <p className="pill-status">Modelo 3D sendo gerado. Ele aparece aqui quando ficar pronto.</p>}
           </div>
           <div className="big">
             <span className="eyebrow">Menor preço total</span>
