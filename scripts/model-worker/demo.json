@@ -1,6 +1,6 @@
 [
-  { "id": "fone-anc", "query": "over-ear headphones white background" },
-  { "id": "teclado-75", "query": "mechanical keyboard white background" },
-  { "id": "camera-mirrorless", "query": "mirrorless camera kit lens white background" },
-  { "id": "cadeira-ergonomica", "query": "ergonomic office chair white background" }
+  { "id": "fone-anc", "queries": ["Sony WH-1000XM4", "Sony WH-1000XM3", "Bose QuietComfort 35", "over-ear headphones"] },
+  { "id": "teclado-75", "queries": ["Keychron K2 keyboard", "Keychron keyboard", "mechanical keyboard tenkeyless", "computer keyboard isolated"] },
+  { "id": "camera-mirrorless", "queries": ["Sony Alpha 6000 with kit lens", "Fujifilm X-T30", "Sony a6000", "mirrorless camera"] },
+  { "id": "cadeira-ergonomica", "queries": ["Herman Miller Aeron chair", "Aeron chair", "ergonomic office chair", "office chair"] }
 ]

@@ -7,9 +7,9 @@ Roda no GitHub Actions (.github/workflows/modelos-3d.yml). Dois modos:
       guarda no bucket "models" e marca o desejo como pronto.
       Precisa de SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY. HF_TOKEN usa a cota grátis da sua conta.
 
-  python worker.py demo <demo.json> <pasta de saída>
+  python worker.py demo <demo.json> <pasta dos modelos> <pasta das fotos>
       Gera os modelos dos produtos de exemplo (a demonstração do portfólio) a partir de fotos
-      livres do Wikimedia Commons e grava fotos, modelos e créditos na pasta de saída.
+      livres do Wikimedia Commons. Pula os que já existem na pasta dos modelos.
 """
 
 from __future__ import annotations
@@ -216,8 +216,17 @@ def run_queue() -> int:
 FREE_LICENSES = ("cc0", "public domain", "pd", "cc by ", "cc by-sa ", "cc-by", "cc-by-sa")
 
 
-def commons_photo(query: str) -> dict:
-    """Primeira foto com licença livre do Wikimedia Commons para a busca."""
+def commons_photo(queries: list[str]) -> dict:
+    """Primeira foto com licença livre do Wikimedia Commons, tentando as buscas na ordem."""
+    for q in queries:
+        try:
+            return commons_search(q)
+        except LookupError as e:
+            log(f"  {e}")
+    raise RuntimeError("nenhuma das buscas achou foto livre")
+
+
+def commons_search(query: str) -> dict:
     r = requests.get(
         "https://commons.wikimedia.org/w/api.php",
         params={
@@ -243,37 +252,46 @@ def commons_photo(query: str) -> dict:
             "license": lic,
             "author": meta.get("Artist", {}).get("value", ""),
         }
-    raise RuntimeError(f"nenhuma foto livre para '{query}'")
+    raise LookupError(f"nenhuma foto livre para '{query}'")
 
 
-def run_demo(spec_path: str, out_dir: str) -> int:
+def run_demo(spec_path: str, out_dir: str, photos_dir: str) -> int:
     spec = json.loads(Path(spec_path).read_text())
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    credits = []
+    photos = Path(photos_dir)
+    photos.mkdir(parents=True, exist_ok=True)
+    credits_file = out / "credits.json"
+    credits = json.loads(credits_file.read_text()) if credits_file.exists() else []
     failed = 0
     for item in spec:
         wid = item["id"]
+        if (out / f"{wid}.glb").exists():
+            log(f"{wid}: já existe, pulando")
+            continue
         log(f"{wid}: procurando foto")
         try:
-            photo = {"image": item["image"], **item.get("credit", {})} if item.get("image") else commons_photo(item["query"])
+            photo = {"image": item["image"], **item.get("credit", {})} if item.get("image") else commons_photo(item["queries"])
             log(f"  {photo.get('file', photo['image'])} ({photo.get('license', '?')})")
             with tempfile.TemporaryDirectory() as tmp:
                 glb = image_to_model(photo["image"], Path(tmp))
                 shutil.copy(glb, out / f"{wid}.glb")
                 for f in Path(tmp).glob("foto.*"):
-                    shutil.copy(f, out / f"{wid}{f.suffix}")
-            credits.append({"id": wid, **photo})
+                    shutil.copy(f, photos / f"{wid}{f.suffix}")
+            credits = [c for c in credits if c.get("id") != wid] + [{"id": wid, **photo}]
             log(f"{wid}: pronto ({(out / f'{wid}.glb').stat().st_size // 1024} KB)")
+        except QuotaError as e:
+            log("Cota de GPU do Hugging Face esgotada; o resto fica para a próxima execução.", str(e)[:300])
+            break
         except Exception as e:  # noqa: BLE001
             failed += 1
             log(f"{wid}: falhou:", str(e)[:500])
-    (out / "credits.json").write_text(json.dumps(credits, ensure_ascii=False, indent=2))
-    return 1 if failed == len(spec) else 0
+    credits_file.write_text(json.dumps(credits, ensure_ascii=False, indent=2))
+    return 1 if failed and failed == len(spec) else 0
 
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "queue"
     if mode == "demo":
-        sys.exit(run_demo(sys.argv[2], sys.argv[3]))
+        sys.exit(run_demo(sys.argv[2], sys.argv[3], sys.argv[4]))
     sys.exit(run_queue())

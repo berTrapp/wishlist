@@ -15,7 +15,7 @@ on:
         description: 'Gerar os modelos da demonstração (em vez da fila do app)'
         type: boolean
         default: false
-  # Mudou a lista da demonstração: gera de novo e entrega como artefato para revisar
+  # Mudou a lista da demonstração: gera os que faltam e entrega no ramo modelos-demo
   push:
     paths:
       - scripts/model-worker/demo.json
@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   gerar:
@@ -51,7 +51,7 @@ jobs:
       - name: Fila do app
         if: env.DEMO != 'true'
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: https://xvjnywhvrntazdrttifq.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python scripts/model-worker/worker.py queue
@@ -60,12 +60,15 @@ jobs:
         if: env.DEMO == 'true'
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          MAX_PER_RUN: '10'
-        run: python scripts/model-worker/worker.py demo scripts/model-worker/demo.json demo-models
+        run: python scripts/model-worker/worker.py demo scripts/model-worker/demo.json public/models demo-fotos
 
-      - uses: actions/upload-artifact@v4
+      # Entrega o resultado num ramo à parte, para revisar antes de entrar no app
+      - name: Publicar no ramo modelos-demo
         if: env.DEMO == 'true' && always()
-        with:
-          name: modelos-demo
-          path: demo-models
-          if-no-files-found: ignore
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B modelos-demo
+          git add -f public/models demo-fotos
+          git commit -m "Modelos da demonstração gerados em ${{ github.run_id }}" || exit 0
+          git push -f origin modelos-demo
