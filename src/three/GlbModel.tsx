@@ -1,6 +1,6 @@
 import { useLoader } from '@react-three/fiber'
 import { Component, useMemo, type ReactNode } from 'react'
-import { Box3, Vector3, type Mesh, type Object3D } from 'three'
+import { Box3, Vector3, type Mesh, type MeshStandardMaterial, type Object3D } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
@@ -19,7 +19,24 @@ export function GlbModel({ url }: { url: string }) {
     const object: Object3D = gltf.scene.clone(true)
     object.traverse((o) => {
       const m = o as Mesh
-      if (m.isMesh) m.frustumCulled = false
+      if (!m.isMesh) return
+      m.frustumCulled = false
+      // Os modelos do TRELLIS vêm sem normais: sem elas a luz não age e tudo fica preto
+      if (!m.geometry.attributes.normal) {
+        m.geometry = m.geometry.clone()
+        m.geometry.computeVertexNormals()
+      }
+      // E vêm com o "metálico" padrão do glTF (1): sem um ambiente para refletir, metal fica preto
+      const mats = Array.isArray(m.material) ? m.material : [m.material]
+      m.material = mats.map((mat) => {
+        const std = mat as MeshStandardMaterial
+        if (!std.isMeshStandardMaterial || std.metalnessMap) return mat
+        const copy = std.clone()
+        copy.metalness = Math.min(copy.metalness, 0.15)
+        copy.roughness = Math.max(copy.roughness, 0.55)
+        return copy
+      })
+      if (mats.length === 1) m.material = (m.material as MeshStandardMaterial[])[0]
     })
     const box = new Box3().setFromObject(object)
     const size = box.getSize(new Vector3())

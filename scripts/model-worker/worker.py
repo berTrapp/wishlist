@@ -9,7 +9,8 @@ Roda no GitHub Actions (.github/workflows/modelos-3d.yml). Dois modos:
 
   python worker.py demo <demo.json> <pasta dos modelos> <pasta das fotos>
       Gera os modelos dos produtos de exemplo (a demonstração do portfólio) a partir de fotos
-      livres do Wikimedia Commons. Pula os que já existem na pasta dos modelos.
+      livres do Wikimedia Commons. Itens com "image" no demo.json são gerados (e pulados se o
+      modelo já existe); itens só com "queries" juntam fotos candidatas para alguém escolher.
 """
 
 from __future__ import annotations
@@ -216,17 +217,8 @@ def run_queue() -> int:
 FREE_LICENSES = ("cc0", "public domain", "pd", "cc by ", "cc by-sa ", "cc-by", "cc-by-sa")
 
 
-def commons_photo(queries: list[str]) -> dict:
-    """Primeira foto com licença livre do Wikimedia Commons, tentando as buscas na ordem."""
-    for q in queries:
-        try:
-            return commons_search(q)
-        except LookupError as e:
-            log(f"  {e}")
-    raise RuntimeError("nenhuma das buscas achou foto livre")
-
-
-def commons_search(query: str) -> dict:
+def commons_search(query: str, limit: int = 8) -> list[dict]:
+    """Fotos com licença livre do Wikimedia Commons para a busca."""
     r = requests.get(
         "https://commons.wikimedia.org/w/api.php",
         params={
@@ -239,20 +231,21 @@ def commons_search(query: str) -> dict:
     )
     r.raise_for_status()
     pages = sorted(r.json().get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
+    found = []
     for p in pages:
         info = (p.get("imageinfo") or [{}])[0]
         meta = info.get("extmetadata", {})
         lic = meta.get("LicenseShortName", {}).get("value", "")
         if info.get("mime") not in ("image/jpeg", "image/png") or not lic.lower().startswith(FREE_LICENSES):
             continue
-        return {
+        found.append({
             "file": p["title"],
             "page": info.get("descriptionurl"),
             "image": info.get("thumburl") or info.get("url"),
             "license": lic,
             "author": meta.get("Artist", {}).get("value", ""),
-        }
-    raise LookupError(f"nenhuma foto livre para '{query}'")
+        })
+    return found[:limit]
 
 
 def run_demo(spec_path: str, out_dir: str, photos_dir: str) -> int:
@@ -269,9 +262,27 @@ def run_demo(spec_path: str, out_dir: str, photos_dir: str) -> int:
         if (out / f"{wid}.glb").exists():
             log(f"{wid}: já existe, pulando")
             continue
-        log(f"{wid}: procurando foto")
+        if not item.get("image"):
+            # Sem foto escolhida: só junta candidatas para alguém escolher (não gasta GPU)
+            cand = photos / "candidatas"
+            cand.mkdir(exist_ok=True)
+            options = []
+            for q in item.get("queries", []):
+                try:
+                    options += commons_search(q)
+                except Exception as e:  # noqa: BLE001
+                    log(f"  busca '{q}' falhou:", e)
+            for i, o in enumerate(options):
+                try:
+                    download(o["image"], cand / f"{wid}-{i:02d}.jpg")
+                except Exception as e:  # noqa: BLE001
+                    log(f"  {o['file']}: {e}")
+            (cand / f"{wid}.json").write_text(json.dumps(options, ensure_ascii=False, indent=2))
+            log(f"{wid}: {len(options)} foto(s) candidata(s)")
+            continue
+        log(f"{wid}: gerando a partir da foto escolhida")
         try:
-            photo = {"image": item["image"], **item.get("credit", {})} if item.get("image") else commons_photo(item["queries"])
+            photo = {"image": item["image"], **item.get("credit", {})}
             log(f"  {photo.get('file', photo['image'])} ({photo.get('license', '?')})")
             with tempfile.TemporaryDirectory() as tmp:
                 glb = image_to_model(photo["image"], Path(tmp))

@@ -1,6 +1,6 @@
 [
-  { "id": "fone-anc", "queries": ["Sony WH-1000XM4", "Sony WH-1000XM3", "Bose QuietComfort 35", "over-ear headphones"] },
-  { "id": "teclado-75", "queries": ["Keychron K2 keyboard", "Keychron keyboard", "mechanical keyboard tenkeyless", "computer keyboard isolated"] },
-  { "id": "camera-mirrorless", "queries": ["Sony Alpha 6000 with kit lens", "Fujifilm X-T30", "Sony a6000", "mirrorless camera"] },
-  { "id": "cadeira-ergonomica", "queries": ["Herman Miller Aeron chair", "Aeron chair", "ergonomic office chair", "office chair"] }
+  { "id": "fone-anc", "queries": ["Sony WH-1000XM4", "Sony WH-1000XM3 headphones", "Bose headphones", "headphones isolated"] },
+  { "id": "teclado-75", "queries": ["Keychron keyboard", "mechanical keyboard", "computer keyboard isolated"] },
+  { "id": "camera-mirrorless", "queries": ["Sony Alpha 6000", "Fujifilm X-T30", "Sony a6400", "mirrorless camera"] },
+  { "id": "cadeira-ergonomica", "queries": ["Herman Miller Aeron", "office chair isolated", "ergonomic office chair"] }
 ]
