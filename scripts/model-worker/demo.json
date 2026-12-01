@@ -1,6 +1,42 @@
 [
-  { "id": "fone-anc", "queries": ["Sony WH-1000XM4", "Sony WH-1000XM3 headphones", "Bose headphones", "headphones isolated"] },
-  { "id": "teclado-75", "queries": ["Keychron keyboard", "mechanical keyboard", "computer keyboard isolated"] },
-  { "id": "camera-mirrorless", "queries": ["Sony Alpha 6000", "Fujifilm X-T30", "Sony a6400", "mirrorless camera"] },
-  { "id": "cadeira-ergonomica", "queries": ["Herman Miller Aeron", "office chair isolated", "ergonomic office chair"] }
+  {
+    "id": "fone-anc",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Bose_QuietComfort_25_Acoustic_Noise_Cancelling_Headphones.jpg/1280px-Bose_QuietComfort_25_Acoustic_Noise_Cancelling_Headphones.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "credit": {
+      "file": "File:Bose QuietComfort 25 Acoustic Noise Cancelling Headphones.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Bose_QuietComfort_25_Acoustic_Noise_Cancelling_Headphones.jpg",
+      "license": "CC BY-SA 3.0",
+      "author": "Florian Fuchs"
+    }
+  },
+  {
+    "id": "teclado-75",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Keychron_K4_mechanical_keyboard.jpg/1280px-Keychron_K4_mechanical_keyboard.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "credit": {
+      "file": "File:Keychron K4 mechanical keyboard.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Keychron_K4_mechanical_keyboard.jpg",
+      "license": "CC BY 3.0",
+      "author": "iMoD Official YouTube channel"
+    }
+  },
+  {
+    "id": "camera-mirrorless",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Sony_Alpha_ILCE-6000_APS-C-frame_camera_with_lens.jpeg/1280px-Sony_Alpha_ILCE-6000_APS-C-frame_camera_with_lens.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "credit": {
+      "file": "File:Sony Alpha ILCE-6000 APS-C-frame camera with lens.jpeg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sony_Alpha_ILCE-6000_APS-C-frame_camera_with_lens.jpeg",
+      "license": "CC BY-SA 3.0",
+      "author": "JürgenMatern"
+    }
+  },
+  {
+    "id": "cadeira-ergonomica",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Aeron_chair_Brooklyn_Museum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "credit": {
+      "file": "File:Aeron chair Brooklyn Museum.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Aeron_chair_Brooklyn_Museum.jpg",
+      "license": "CC BY 3.0",
+      "author": "Brooklyn Museum"
+    }
+  }
 ]
